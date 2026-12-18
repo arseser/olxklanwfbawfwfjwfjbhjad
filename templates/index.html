@@ -3,44 +3,52 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OLX.bg Sender</title>
+  <title>OLX.bg Headless Sender</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <div class="container">
-    <h1>OLX.bg Sender</h1>
-    <p class="warn">Использование Cookie + прокси — неофициальный метод. Риск блокировки аккаунта.</p>
+    <h1>OLX.bg Headless Sender</h1>
+    <p class="warn">
+      Работает в фоне без окна браузера. Нужна только строка Cookie из DevTools.
+      Неофициальный метод — риск блокировки аккаунта.
+    </p>
 
     <form method="post" enctype="multipart/form-data">
-      <label>Cookie (полная строка из браузера)</label>
-      <textarea name="cookie" rows="4" placeholder="粘贴完整 Cookie 字符串"></textarea>
+      <label>1. Файл объявлений (ads.json)</label>
+      <input type="file" name="ads_file" accept=".json,.txt" required>
 
-      <label>Прокси</label>
-      <input name="proxy" placeholder="socks5://user:pass@host:port или socks5://host:port:user:pass">
-
-      <label>Thread IDs (через запятую)</label>
-      <input name="threads" placeholder="123456789,987654321">
-
-      <label>Файл объявлений (JSON)</label>
-      <input type="file" name="adsfile" accept=".json">
-
-      <div class="row">
-        <div>
-          <label>КД между сообщениями (сек)</label>
-          <input name="delay" value="5">
-        </div>
-        <div>
-          <label>КД между thread (сек)</label>
-          <input name="thread_delay" value="10">
-        </div>
+      <label>2. Cookie (строка из DevTools, формат <code>name=value; name2=value2</code>)</label>
+      <textarea name="cookie" rows="5"
+                placeholder="cookie_name=value; another=value2; csrftoken=..." required></textarea>
+      <div class="hint">
+        Открой olx.bg → F12 → Network → обнови страницу → выбери любой запрос →
+        скопируй значение заголовка <code>Cookie</code>.
       </div>
 
-      <button type="submit">Отправить</button>
+      <label>3. Текст сообщения</label>
+      <textarea name="message_text" rows="4"
+                placeholder="Здравейте! Интересува ме {title} за {price}. Актуално ли е?" required></textarea>
+      <div class="hint">Теги: <b>{title}</b> — заголовок, <b>{price}</b> — цена, <b>{url}</b> — ссылка.</div>
+
+      <label>4. Пауза между сообщениями (сек)</label>
+      <input type="number" name="delay" value="25" min="5" max="300" required>
+
+      <button type="submit">Запустить отправку в фоне</button>
     </form>
 
-    {% if log %}
-    <h2>Лог</h2>
-    <pre>{{ log }}</pre>
+    {% if result %}
+      {% if result.error %}
+        <div class="error"><b>Ошибка:</b> {{ result.error }}</div>
+      {% elif result.auth_error %}
+        <div class="error"><b>Ошибка авторизации:</b> {{ result.message }}</div>
+      {% else %}
+        <div class="status">
+          <b>Готово!</b><br>
+          Отправлено: {{ result.sent }}<br>
+          Ошибок / пропущено: {{ result.errors }}
+        </div>
+      {% endif %}
     {% endif %}
   </div>
 </body>
